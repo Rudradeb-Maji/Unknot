@@ -96,6 +96,17 @@ function beep(f,len=.12){
   }catch(e){}
 }
 
+// Soft looping music and button clicks, made in code (no files to load)
+const TUNE=[262,330,392,494,440,392,330,294,262,349,440,523,494,392,330,294];
+let note=0;
+setInterval(()=>{
+  if(muted||busy||document.hidden||!audio||audio.state!='running')return;
+  const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;
+  o.type='triangle';o.frequency.value=TUNE[note++%TUNE.length];
+  v.gain.setValueAtTime(.001,t);v.gain.linearRampToValueAtTime(.045,t+.05);v.gain.exponentialRampToValueAtTime(.001,t+.6);
+  o.connect(v).connect(audio.destination);o.start();o.stop(t+.6);
+},420);
+document.addEventListener('click',e=>{if(e.target.closest('button'))beep(600,.05)});
 const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const inside=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
 // Board shapes, in u,v from -1 to 1. Level 1 is a square, then they rotate.
@@ -241,6 +252,7 @@ function frame(now){
       save(level+1);celebrate();
       show('🎉 Congratulations!','Level '+level+' cleared  '+'★'.repeat(Math.max(1,lives)),'Next level',()=>go(true));
     }else if(!lives&&!arrows.some(a=>a.go)){
+      beep(200,.5);
       show('Out of lives','So close. Try that board again.','Try again',()=>go(false),'🎬 +1 life',async()=>{
         if(!busy&&await ad(true)){lives=1;hud();$('over').hidden=true;beep(520,.3)}
       });
