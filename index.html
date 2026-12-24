@@ -39,7 +39,7 @@ button.main{background:var(--go);color:#fff}
 #home button{flex:none;width:250px;border-radius:99px;font-size:1.15rem}
 #play{background:#ffd23f;color:#2a1670;padding:min(18px,2.6vh);box-shadow:0 6px 0 #c98a00;animation:beat 1.6s ease-in-out infinite}
 #home #play{font-size:1.45rem}
-#pick{background:#ffffff26;color:#fff;border:2px solid #ffffff80}
+#pick,#opts{background:#ffffff26;color:#fff;border:2px solid #ffffff80}
 @keyframes beat{50%{transform:scale(1.06)}}
 @media (prefers-reduced-motion:reduce){#sky{display:none}.logo path,#play{animation:none}}
 .fx{position:fixed;height:14px;border-radius:2px;z-index:3;pointer-events:none}
@@ -58,19 +58,19 @@ button.main{background:var(--go);color:#fff}
 <main>
 <header><button id="menu" aria-label="Menu"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 6h6v6H4zM14 6h6v6h-6zM4 16h6v4H4zM14 16h6v4h-6z"/></svg></button><div><h1 id="lv"></h1><div id="lives"></div></div><button id="pause" aria-label="Pause"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8 5v14M16 5v14"/></svg></button></header>
 <div id="stage"><canvas id="c" aria-label="Puzzle board"></canvas></div>
-<nav><button id="again" aria-label="Restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.5-5.4M7 2v5h5"/></svg></button><button id="hint" aria-label="Hint"></button><button id="mute" aria-label="Sound"></button></nav>
+<nav><button id="again" aria-label="Restart"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 12a7 7 0 1 0 2.5-5.4M7 2v5h5"/></svg></button><button id="hint" aria-label="Hint"></button><button id="mute" aria-label="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 17h16M9 4v6M15 14v6"/></svg></button></nav>
 </main>
 <div id="home"><div id="sky" aria-hidden="true"></div>
 <svg class="logo" viewBox="0 0 100 100" aria-hidden="true"><path pathLength="1" d="M20 80V46h30v20h28V22M62 36l16-16 16 16"/></svg>
 <h2>Unknot</h2><p>Untangle the arrows, one tap at a time</p>
-<button id="play"></button><button id="pick">▦ Levels</button></div>
+<button id="play"></button><button id="pick">▦ Levels</button><button id="opts">⚙ Settings</button></div>
 <div id="over" hidden><div id="box"><h2 id="title"></h2><div id="text"></div><div id="grid"></div><button class="main" id="ok"></button><button id="ad"></button></div></div>
 <script>
 const $=id=>document.getElementById(id),cv=$('c'),g=cv.getContext('2d');
 const DIRS=[[1,0],[0,1],[-1,0],[0,-1]];
-let level=1,max=1,hints=3,muted=false,N,arrows,lives,hint,cell,side,seed,playing=false,busy=false,audio;
-try{const s=JSON.parse(localStorage.getItem('unknot2'));if(s){level=s.level;max=s.max||s.level;hints=s.hints;muted=s.muted}}catch(e){}
-const save=(l=level)=>{max=Math.max(max,l);try{localStorage.setItem('unknot2',JSON.stringify({max,level:l,hints,muted}))}catch(e){}};
+let level=1,max=1,hints=3,muted=false,music=true,N,arrows,lives,hint,cell,side,seed,playing=false,busy=false,audio;
+try{const s=JSON.parse(localStorage.getItem('unknot2'));if(s){level=s.level;max=s.max||s.level;hints=s.hints;muted=s.muted;music=s.music!==false}}catch(e){}
+const save=(l=level)=>{max=Math.max(max,l);try{localStorage.setItem('unknot2',JSON.stringify({max,level:l,hints,muted,music}))}catch(e){}};
 
 // Poki: every call is safe when the SDK is blocked
 let sdk=null;
@@ -100,13 +100,13 @@ function beep(f,len=.12){
 const TUNE=[262,330,392,494,440,392,330,294,262,349,440,523,494,392,330,294];
 let note=0;
 setInterval(()=>{
-  if(muted||busy||document.hidden||!audio||audio.state!='running')return;
+  if(!music||busy||document.hidden||!audio||audio.state!='running')return;
   const o=audio.createOscillator(),v=audio.createGain(),t=audio.currentTime;
   o.type='triangle';o.frequency.value=TUNE[note++%TUNE.length];
   v.gain.setValueAtTime(.001,t);v.gain.linearRampToValueAtTime(.045,t+.05);v.gain.exponentialRampToValueAtTime(.001,t+.6);
   o.connect(v).connect(audio.destination);o.start();o.stop(t+.6);
 },420);
-document.addEventListener('click',e=>{if(e.target.closest('button'))beep(600,.05)});
+document.addEventListener('click',e=>{if(e.target.closest('button')){try{audio=audio||new AudioContext();audio.resume()}catch(x){}beep(600,.05)}},true);
 const rnd=()=>(seed=(seed*16807)%2147483647)/2147483647;
 const inside=(x,y)=>x>=0&&y>=0&&x<N&&y<N;
 // Board shapes, in u,v from -1 to 1. Level 1 is a square, then they rotate.
@@ -171,7 +171,6 @@ function hud(){
   $('lv').textContent='Level '+level;
   $('lives').textContent='♥'.repeat(lives)+'♡'.repeat(Math.max(0,3-lives));
   $('hint').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 18h6M10 21h4M8 14a6 6 0 1 1 8 0c-1 1-1 2-1 2H9s0-1-1-2"/></svg><b>'+(hints||'🎬')+'</b>';
-  $('mute').innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 9h4l5-4v14l-5-4H4z'+(muted?'M17 9l5 6M22 9l-5 6':'M17 8a6 6 0 0 1 0 8')+'"/></svg>';
 }
 function size(){
   side=Math.floor(Math.min($('stage').clientWidth,$('stage').clientHeight));
@@ -205,7 +204,7 @@ function show(title,text,ok,onOk,extra,onExtra){
   $('title').textContent=title;$('text').textContent=text;
   $('ok').textContent=ok;$('ok').onclick=onOk;
   $('ad').hidden=!extra;$('ad').textContent=extra||'';$('ad').onclick=onExtra;
-  $('grid').textContent='';$('over').hidden=false;
+  $('grid').textContent='';$('grid').style.gridTemplateColumns='';$('over').hidden=false;
 }
 async function go(next){
   if(busy)return;
@@ -296,7 +295,15 @@ function pause(){
 }
 $('pause').onclick=pause;
 $('again').onclick=()=>{stop();go(false)};
-$('mute').onclick=()=>{muted=!muted;save();hud()};
+function settings(){
+  const fromHome=!$('home').hidden;
+  show('Settings','','Done',fromHome?()=>{$('over').hidden=true}:resume);
+  $('grid').style.gridTemplateColumns='1fr';
+  const toggle=(name,on,flip)=>{const b=document.createElement('button');b.textContent=name+': '+(on?'On':'Off');b.setAttribute('aria-pressed',on);b.onclick=()=>{flip();save();settings()};$('grid').append(b)};
+  toggle('🎵 Music',music,()=>{music=!music});
+  toggle('🔊 Sound effects',!muted,()=>{muted=!muted});
+}
+$('mute').onclick=$('opts').onclick=()=>{if(!busy)settings()};
 addEventListener('keydown',e=>{
   if([' ','ArrowUp','ArrowDown','Escape'].includes(e.key))e.preventDefault();
   if(e.repeat||busy||!$('home').hidden)return;
