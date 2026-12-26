@@ -41,7 +41,8 @@ button.main{background:var(--go);color:#fff}
 #home #play{font-size:1.45rem}
 #pick,#opts{background:#ffffff26;color:#fff;border:2px solid #ffffff80}
 @keyframes beat{50%{transform:scale(1.06)}}
-@media (prefers-reduced-motion:reduce){#sky{display:none}.logo path,#play{animation:none}}
+#sky[hidden]{display:none}
+@media (prefers-reduced-motion:reduce){.logo path,#play{animation:none}}
 .fx{position:fixed;height:14px;border-radius:2px;z-index:3;pointer-events:none}
 #box h2{animation:pop .5s}@keyframes pop{0%{transform:scale(.4)}70%{transform:scale(1.12)}}
 @media (prefers-reduced-motion:reduce){#box h2{animation:none}}
@@ -57,6 +58,14 @@ button.main{background:var(--go);color:#fff}
 #grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}#grid:empty{display:none}#grid button{padding:10px 0;border:2px solid var(--dot)}#grid button:disabled{opacity:.35}
 #box{max-height:96%;overflow:auto}
 @media (orientation:landscape){main{grid-template:"top board tools" minmax(0,1fr)/190px minmax(0,1fr) 80px}header{flex-direction:column;justify-content:center;gap:18px}nav{flex-direction:column;align-items:center;gap:20px}}
+/* Portrait: size by screen width, so it stays big even with "Desktop site" on */
+@media (orientation:portrait){
+.logo{width:28vw;height:28vw}#home{gap:3vw}#home h2{font-size:17vw}#home p{font-size:4.3vw}
+#home button{width:70vw;font-size:5vw;padding:4vw}#home #play{font-size:6vw;padding:5vw}
+header button,nav button{width:14vw;height:14vw;padding:3.6vw}nav{gap:8vw}h1{font-size:7vw}#lives{font-size:6.5vw}#hint b{font-size:3.2vw;min-width:6vw}
+#box{width:84vw;font-size:4.6vw;padding:6vw;gap:3.5vw;border-radius:6vw}#box h2{font-size:6.5vw}#box button{padding:3.5vw}#box #grid button{padding:3vw 0}
+#tip{font-size:4.2vw;bottom:22vw}#hand{font-size:11vw;margin-left:-5vw}
+}
 </style>
 </head>
 <body>
@@ -324,7 +333,7 @@ function settings(){
   const toggle=(name,on,flip)=>{const b=document.createElement('button');b.textContent=name+': '+(on?'On':'Off');b.setAttribute('aria-pressed',on);b.onclick=()=>{flip();save();settings()};$('grid').append(b)};
   toggle('🎵 Music',music,()=>{music=!music});
   toggle('🔊 Sound effects',!muted,()=>{muted=!muted});
-  toggle('🎉 Celebration',party,()=>{party=!party});
+  toggle('🎉 Animations',party,()=>{party=!party;$('sky').hidden=!party});
 }
 $('mute').onclick=$('opts').onclick=()=>{if(!busy)settings()};
 addEventListener('keydown',e=>{
@@ -340,9 +349,10 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden&&playing)pa
 $('play').onclick=async()=>{if(!busy){await ad(false);$('home').hidden=true}};
 $('pick').onclick=()=>levels(Math.floor((level-1)/20));
 for(let i=0;i<14;i++){
-  const t=8+Math.random()*10;
-  $('sky').insertAdjacentHTML('beforeend',`<svg viewBox="0 0 60 30" style="width:${50+Math.random()*70}px;top:${i*7}%;color:${['#ffd23f','#ff7ab6','#5ce1e6','#fff'][i%4]};animation-duration:${t}s;animation-delay:-${Math.random()*t}s"><path d="M3 25h22V8h30M45 2l10 6-10 6"/></svg>`);
+  const t=(8+Math.random()*10)*(matchMedia('(prefers-reduced-motion:reduce)').matches?2.5:1);
+  $('sky').insertAdjacentHTML('beforeend',`<svg viewBox="0 0 60 30" style="width:${5+Math.random()*6}vmax;top:${i*7}%;color:${['#ffd23f','#ff7ab6','#5ce1e6','#fff'][i%4]};animation-duration:${t}s;animation-delay:-${Math.random()*t}s"><path d="M3 25h22V8h30M45 2l10 6-10 6"/></svg>`);
 }
+$('sky').hidden=!party;
 build();home();requestAnimationFrame(frame);
 ready.then(()=>sdk&&sdk.gameLoadingFinished());
 </script>
